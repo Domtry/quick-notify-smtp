@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+# Rspamd Actions configuration
+# Defines score thresholds for different actions
+
+{% if rspamd_soft_reject_threshold is defined %}
+soft_reject = {{ rspamd_soft_reject_threshold }};
+{% endif %}
+{% if rspamd_spam_threshold is defined %}
+spam = {{ rspamd_spam_threshold }};
+{% endif %}
+{% if rspamd_reject_threshold is defined %}
+reject = {{ rspamd_reject_threshold }};
+{% endif %}

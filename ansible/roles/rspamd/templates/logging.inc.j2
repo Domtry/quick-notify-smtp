@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# Rspamd Logging configuration
+# {{ rspamd_log_level }} level logging
+
+type = "console";
+level = "{{ rspamd_log_level }}";
+log_format = "<%t> <%m> <%l> %s";
+log_re = null;
+log_usec = false;
+debug = false;

@@ -1,0 +1,110 @@
+---
+# Quick-Notify SMTP Infrastructure - Main Playbook
+# Deploys a complete production SMTP server
+
+- name: Deploy Quick-Notify SMTP Server
+  hosts: smtp_servers
+  become: yes
+  gather_facts: yes
+
+  vars:
+    # Override these per host or in group_vars
+    ansible_python_interpreter: /usr/bin/python3
+
+  pre_tasks:
+    - name: Display deployment information
+      debug:
+        msg: |
+          ============================================
+          Quick-Notify SMTP Deployment
+          ============================================
+          Target: {{ inventory_hostname }}
+          Host: {{ ansible_host }}
+          OS: {{ ansible_distribution }} {{ ansible_distribution_version }}
+          Time: {{ ansible_date_time.iso8601 }}
+          ============================================
+
+    - name: Verify minimum system requirements
+      assert:
+        that:
+          - ansible_memtotal_mb >= 2048
+          - ansible_processor_vcpus >= 1
+        fail_msg: "System does not meet minimum requirements (2GB RAM, 1 vCPU)"
+        success_msg: "System meets minimum requirements"
+
+  roles:
+    - role: common
+      tags: [common]
+
+    - role: security
+      tags: [security]
+
+    - role: redis
+      tags: [redis]
+
+    - role: opendkim
+      tags: [opendkim]
+
+    - role: opendmarc
+      tags: [opendmarc]
+
+    - role: rspamd
+      tags: [rspamd]
+
+    - role: postfix
+      tags: [postfix]
+
+    - role: certbot
+      tags: [certbot]
+
+    - role: fail2ban
+      tags: [fail2ban]
+
+    - role: monitoring
+      tags: [monitoring]
+
+  post_tasks:
+    - name: Verify all services are running
+      systemd:
+        name: "{{ item }}"
+        state: started
+        enabled: yes
+      loop:
+        - postfix
+        - rspamd
+        - redis-server
+        - opendkim
+        - opendmarc
+        - fail2ban
+        - node_exporter
+        - postfix_exporter
+      register: service_status
+      retries: 3
+      delay: 5
+      until: service_status is succeeded
+      tags: [verify]
+
+    - name: Display deployment summary
+      debug:
+        msg: |
+          ============================================
+          DEPLOYMENT COMPLETE
+          ============================================
+          Host: {{ inventory_hostname }}
+          Services:
+            - Postfix (SMTP): 25/587/465
+            - Rspamd (filter): 11332/11334
+            - Redis (cache): 6379
+            - OpenDKIM (signing): 8891
+            - OpenDMARC (validation): 8893
+            - Fail2Ban (protection): active
+            - Node Exporter: 9100
+            - Postfix Exporter: 9125
+          ============================================
+          Next steps:
+          1. Configure DNS (SPF, DKIM, DMARC, PTR)
+          2. Test SMTP: telnet {{ inventory_hostname }} 25
+          3. Send test email: echo "Test" | mail -s Test test@example.com
+          4. Check Prometheus targets
+          ============================================
+      tags: [verify]

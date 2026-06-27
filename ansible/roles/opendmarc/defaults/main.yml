@@ -1,0 +1,13 @@
+---
+# OpenDMARC variables
+opendmarc_socket: "unix:/var/run/opendmarc/opendmarc.sock"
+opendmarc_user: "opendmarc"
+opendmarc_group: "opendmarc"
+opendmarc_reject_fail: true
+opendmarc_reject_multi_result: false
+opendmarc_history_file: "/var/run/opendmarc/opendmarc.dat"
+opendmarc_authserv_id: "{{ ansible_hostname | default('smtp') }}"
+opendmarc_trusted_authserv_ids:
+  - "{{ opendmarc_authserv_id }}"
+opendmarc_ignore_authenticated: true
+opendmarc_record_all: false

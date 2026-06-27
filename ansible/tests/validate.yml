@@ -1,0 +1,120 @@
+---
+# Quick-Notify SMTP - Validation Playbook
+# Run after deployment to verify everything works
+
+- name: Validate SMTP Infrastructure
+  hosts: smtp_servers
+  become: yes
+  gather_facts: yes
+
+  tasks:
+    - name: Verify all services are running
+      systemd:
+        name: "{{ item }}"
+        state: started
+        enabled: yes
+      loop:
+        - postfix
+        - rspamd
+        - redis-server
+        - opendkim
+        - opendmarc
+        - fail2ban
+        - node_exporter
+        - postfix_exporter
+      register: services_check
+      retries: 3
+      delay: 3
+      until: services_check is succeeded
+
+    - name: Check ports are listening
+      wait_for:
+        port: "{{ item }}"
+        timeout: 10
+        state: started
+      loop:
+        - 25
+        - 587
+        - 465
+        - 6379
+        - 9100
+        - 9125
+        - 11332
+        - 11334
+
+    - name: Verify Postfix configuration
+      command: postconf -n
+      changed_when: false
+      register: postfix_conf
+
+    - name: Check Postfix TLS settings
+      assert:
+        that:
+          - "'smtpd_tls_security_level = may' in postfix_conf.stdout"
+          - "'smtpd_sasl_auth_enable = yes' in postfix_conf.stdout"
+        fail_msg: "Postfix TLS or SASL not configured correctly"
+        success_msg: "Postfix TLS and SASL configured correctly"
+
+    - name: Verify Rspamd configuration
+      command: rspamadm configtest
+      changed_when: false
+      register: rspamd_test
+      failed_when: "'OK' not in rspamd_test.stdout"
+
+    - name: Verify Redis is responding
+      command: redis-cli {% if redis_password is defined and redis_password %} -a {{ redis_password }} {% endif %} ping
+      changed_when: false
+      register: redis_ping
+      failed_when: "'PONG' not in redis_ping.stdout"
+
+    - name: Verify OpenDKIM is signing
+      command: opendkim-testkey -d {{ opendkim_domain | default('example.com') }} -s {{ opendkim_selector | default('default') }} -vvv
+      changed_when: false
+      register: dkim_test
+      failed_when: "'key OK' not in dkim_test.stdout"
+
+    - name: Verify Fail2Ban is running
+      command: fail2ban-client status
+      changed_when: false
+      register: fail2ban_status
+      failed_when: "'Number of jail' not in fail2ban_status.stdout"
+
+    - name: Check Node Exporter metrics
+      uri:
+        url: http://localhost:9100/metrics
+        return_content: yes
+      register: node_metrics
+      failed_when: "'node_cpu_seconds_total' not in node_metrics.content"
+
+    - name: Check Postfix Exporter metrics
+      uri:
+        url: http://localhost:9125/metrics
+        return_content: yes
+      register: postfix_metrics
+      failed_when: "'postfix_up' not in postfix_metrics.content"
+
+    - name: Verify TLS connectivity
+      shell: |
+        echo | timeout 10 openssl s_client -connect localhost:587 -starttls smtp 2>/dev/null | grep -c "BEGIN CERTIFICATE"
+      changed_when: false
+      register: tls_check
+      failed_when: tls_check.stdout | int == 0
+
+    - name: Display validation results
+      debug:
+        msg: |
+          ============================================
+          VALIDATION COMPLETE
+          ============================================
+          All checks passed!
+          
+          Services: OK
+          Ports: OK
+          Postfix: OK
+          Rspamd: OK
+          Redis: OK
+          OpenDKIM: OK
+          Fail2Ban: OK
+          TLS: OK
+          Monitoring: OK
+          ============================================

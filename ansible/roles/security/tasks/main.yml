@@ -1,0 +1,92 @@
+---
+# Security role - additional hardening
+
+- name: Configure limits.conf for open files
+  pam_limits:
+    domain: "{{ item.domain }}"
+    limit_type: "{{ item.type }}"
+    limit_item: "{{ item.item }}"
+    value: "{{ item.value }}"
+  loop:
+    - { domain: 'root', type: 'soft', item: 'nofile', value: '65535' }
+    - { domain: 'root', type: 'hard', item: 'nofile', value: '65535' }
+    - { domain: 'postfix', type: 'soft', item: 'nofile', value: '65535' }
+    - { domain: 'postfix', type: 'hard', item: 'nofile', value: '65535' }
+  tags: [security:hardening]
+
+- name: Configure logrotate for mail logs
+  copy:
+    content: |
+      /var/log/mail.log
+      /var/log/mail.warn
+      /var/log/mail.err
+      {
+          daily
+          missingok
+          rotate 30
+          compress
+          delaycompress
+          notifempty
+          create 0640 postfix postfix
+          sharedscripts
+          postrotate
+              systemctl reload postfix 2>/dev/null || true
+          endscript
+      }
+
+      /var/log/rspamd/rspamd.log
+      {
+          daily
+          missingok
+          rotate 14
+          compress
+          delaycompress
+          notifempty
+          create 0640 _rspamd _rspamd
+          sharedscripts
+          postrotate
+              systemctl reload rspamd 2>/dev/null || true
+          endscript
+      }
+    dest: /etc/logrotate.d/quick-notify
+    owner: root
+    group: root
+    mode: '0644'
+  tags: [security:logrotate]
+
+- name: Disable core dumps
+  sysctl:
+    name: kernel.core_pattern
+    value: "|/bin/false"
+    state: present
+    sysctl_set: yes
+    reload: yes
+  tags: [security:hardening]
+
+- name: Restrict access to compilers
+  file:
+    path: "{{ item }}"
+    mode: '0700'
+  loop:
+    - /usr/bin/gcc
+    - /usr/bin/g++
+    - /usr/bin/cc
+  failed_when: false
+  tags: [security:hardening]
+
+- name: Audit critical file permissions
+  stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/postfix/main.cf
+    - /etc/postfix/master.cf
+    - /etc/opendkim.conf
+    - /etc/redis/redis.conf
+  register: file_perms
+  tags: [security:audit]
+
+- name: Display file permission audit
+  debug:
+    msg: "{{ item.item }}: mode {{ item.stat.mode }}, owner {{ item.stat.pw_name }}:{{ item.stat.gr_name }}"
+  loop: "{{ file_perms.results }}"
+  tags: [security:audit]

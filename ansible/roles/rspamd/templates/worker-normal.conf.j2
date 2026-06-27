@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Rspamd Worker Normal configuration
+# Main worker for processing emails
+
+type = "normal";
+count = {{ rspamd_workers | selectattr('type', 'eq', 'normal') | map(attribute='count') | first }};
+bind_socket = "127.0.0.1:11333";
+
+{% if rspamd_workers | selectattr('type', 'eq', 'normal') | map(attribute='count') | first | int > 1 %}
+enable_geo = true;
+{% endif %}

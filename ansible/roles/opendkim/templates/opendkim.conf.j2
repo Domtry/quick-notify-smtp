@@ -1,0 +1,51 @@
+# {{ ansible_managed }}
+# OpenDKIM configuration for Quick-Notify
+
+# Basic settings
+Mode                    sv
+Canonicalization        relaxed/relaxed
+Domain                  {{ opendkim_dirs | map(attribute='domain') | join(', ') }}
+Selector                {{ opendkim_selector }}
+KeyFile                 /etc/opendkim/keys/{{ opendkim_domain }}/{{ opendkim_selector }}.private
+Socket                  {{ opendkim_socket }}
+PidFile                 /var/spool/opendkim/opendkim.pid
+UserID                  {{ opendkim_user }}:{{ opendkim_group }}
+OversignHeaders         {{ opendkim_oversign_headers }}
+SignHeaders             {{ opendkim_sign_headers }}
+MinimumKeyBits          {{ opendkim_key_size }}
+
+# Trusted hosts
+ExternalIgnoreList      refile:/etc/opendkim/TrustedHosts
+InternalHosts           refile:/etc/opendkim/TrustedHosts
+
+# Signature algorithm
+SignatureAlgorithm      rsa-sha256
+
+# Maximum headers to sign
+MaximumSignedHeaders    30
+
+# Maximum length of header before truncation
+MaximumHeaderSize       10240
+
+# Maximum number of DNS lookups per header
+MaximumDNSQueries       10
+
+# Maximum number of signatures to apply
+MaximumSignatures       10
+
+# Maximum verification signatures
+MaximumVerifySignatures 3
+
+# Maximum number of processes
+MaximumProcesses        5
+
+# Maximum number of file descriptors
+MaximumFileDescriptors  1024
+
+# Log why
+LogWhy                  yes
+
+# Log results
+Syslog                  yes
+SyslogSuccess           yes
+LogWhy                  yes

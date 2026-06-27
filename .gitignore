@@ -1,0 +1,23 @@
+# Ansible
+*.retry
+.vault_pass
+vault/*.yml
+!vault/*.example
+inventory/production
+!inventory/*.example
+*.pyc
+__pycache__/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

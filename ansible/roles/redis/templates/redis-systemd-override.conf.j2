@@ -1,0 +1,9 @@
+[Unit]
+Description=Redis key-value store (Quick-Notify)
+
+[Service]
+LimitNOFILE=65535
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

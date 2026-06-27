@@ -1,0 +1,14 @@
+---
+# Certbot variables
+certbot_email: "admin@{{ postfix_mydomain | default('example.com') }}"
+certbot_domain: "{{ postfix_myhostname | default('smtp.example.com') }}"
+certbot_webroot: "/var/www/certbot"
+certbot_deploy_hook: "systemctl reload postfix"
+certbot_challenge_type: "http"
+certbot_http_port: 8080
+certbot_key_type: "ecdsa"
+certbot_key_curve: "secp384r1"
+certbot_expire_days: 30
+certbot_renewal_pre_hook: ""
+certbot_renewal_post_hook: "{{ certbot_deploy_hook }}"
+certbot_renewal_deploy_hook: ""

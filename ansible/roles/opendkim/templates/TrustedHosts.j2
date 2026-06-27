@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+# OpenDKIM TrustedHosts
+# Hosts allowed to sign
+
+{% for host in opendkim_trusted_hosts %}
+{{ host }}
+{% endfor %}
+localhost

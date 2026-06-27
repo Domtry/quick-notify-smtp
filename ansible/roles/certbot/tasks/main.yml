@@ -1,0 +1,60 @@
+---
+# Install and configure Certbot
+
+- name: Install Certbot
+  apt:
+    name:
+      - certbot
+    state: present
+  tags: [certbot:install]
+
+- name: Create webroot directory for ACME challenges
+  file:
+    path: "{{ certbot_webroot }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  tags: [certbot:install]
+
+- name: Check if certificate already exists
+  stat:
+    path: "/etc/letsencrypt/live/{{ certbot_domain }}/fullchain.pem"
+  register: cert_exists
+  tags: [certbot:obtain]
+
+- name: Obtain certificate
+  command: >
+    certbot certonly
+    --webroot
+    --webroot-path {{ certbot_webroot }}
+    --email {{ certbot_email }}
+    --agree-tos
+    --no-eff-email
+    --force-renewal
+    --preferred-challenges http
+    --key-type {{ certbot_key_type }}
+    --elliptic-curve {{ certbot_key_curve }}
+    --must-staple
+    -d {{ certbot_domain }}
+  args:
+    creates: "/etc/letsencrypt/live/{{ certbot_domain }}/fullchain.pem"
+  when: not cert_exists.stat.exists
+  notify: restart postfix
+  tags: [certbot:obtain]
+
+- name: Setup renewal cron job
+  template:
+    src: certbot-renewal-hook.sh.j2
+    dest: /etc/letsencrypt/renewal-hooks/deploy/quick-notify.sh
+    owner: root
+    group: root
+    mode: '0755'
+  tags: [certbot:renew]
+
+- name: Ensure certbot.timer is enabled
+  systemd:
+    name: certbot.timer
+    enabled: yes
+    state: started
+  tags: [certbot:renew]

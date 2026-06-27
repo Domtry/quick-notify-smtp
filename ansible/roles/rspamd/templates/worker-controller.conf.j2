@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# Rspamd Worker Controller configuration
+# Manages workers and provides statistics API
+
+type = "controller";
+count = 1;
+bind_socket = "127.0.0.1:{{ rspamd_controller_port }}";
+password = "{{ rspamd_controller_password }}";
+enable_password = "{{ rspamd_controller_password }}";
+secure_ip = ["127.0.0.1"];

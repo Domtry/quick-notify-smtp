@@ -1,0 +1,18 @@
+---
+# OpenDKIM variables
+opendkim_domain: "{{ postfix_mydomain | default('example.com') }}"
+opendkim_selector: "default"
+opendkim_key_size: 2048
+opendkim_port: 8891
+opendkim_user: "opendkim"
+opendkim_group: "opendkim"
+opendkim_socket: "inet:{{ opendkim_port }}@localhost"
+opendkim_dirs:
+  - domain: "{{ opendkim_domain }}"
+    selector: "{{ opendkim_selector }}"
+opendkim_trusted_hosts:
+  - "127.0.0.1"
+  - "::1"
+  - "localhost"
+opendkim_sign_headers: "From,Sender,To,CC,Subject,Date,Message-ID,MIME-Version,Content-Type,Content-Transfer-Encoding"
+opendkim_oversign_headers: "From,Sender,To,CC,Subject,Date,Message-ID"

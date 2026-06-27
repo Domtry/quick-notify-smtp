@@ -1,0 +1,97 @@
+---
+# Postfix variables
+postfix_myhostname: "{{ inventory_hostname | default('smtp.example.com') }}"
+postfix_mydomain: "{{ inventory_hostname | default('smtp.example.com') | regex_replace('^[^.]+\\.', '') }}"
+postfix_inet_interfaces: "all"
+postfix_inet_protocols: "ipv4"
+postfix_mailbox_size_limit: 0
+postfix_message_size_limit: 52428800  # 50 MB
+postfix_smtpd_banner: "$myhostname ESMTP"
+
+# TLS
+postfix_smtpd_tls_cert_file: "/etc/letsencrypt/live/{{ postfix_myhostname }}/fullchain.pem"
+postfix_smtpd_tls_key_file: "/etc/letsencrypt/live/{{ postfix_myhostname }}/privkey.pem"
+postfix_smtpd_tls_security_level: "may"
+postfix_smtpd_tls_auth_only: true
+postfix_smtpd_tls_protocols:
+  - "!SSLv2"
+  - "!SSLv3"
+  - "!TLSv1"
+  - "!TLSv1.1"
+postfix_smtpd_tls_ciphers: "high"
+postfix_smtpd_tls_mandatory_ciphers: "high"
+postfix_smtpd_tls_mandatory_protocols:
+  - "!SSLv2"
+  - "!SSLv3"
+  - "!TLSv1"
+  - "!TLSv1.1"
+postfix_smtpd_tls_eecdh_grade: "ultra"
+postfix_smtpd_tls_session_cache_database: "btree:${data_directory}/smtpd_scache"
+postfix_smtpd_tls_session_cache_timeout: 3600s
+postfix_smtpd_tls_mail_header_protocols: "https"
+
+# SASL Authentication
+postfix_smtpd_sasl_auth_enable: true
+postfix_smtpd_sasl_type: "dovecot"
+postfix_smtpd_sasl_path: "private/auth"
+postfix_smtpd_sasl_security_options: "noanonymous, noplaintext"
+postfix_smtpd_sasl_tls_security_options: "noanonymous"
+postfix_smtpd_sasl_local_domain: "$myhostname"
+
+# Relay restrictions
+postfix_smtpd_relay_restrictions:
+  - "permit_mynetworks"
+  - "permit_sasl_authenticated"
+  - "defer_unauth_destination"
+  - "reject"
+
+# Recipient restrictions
+postfix_smtpd_recipient_restrictions:
+  - "permit_mynetworks"
+  - "permit_sasl_authenticated"
+  - "reject_unauth_destination"
+  - "reject_non_fqdn_recipient"
+  - "reject_unknown_recipient_domain"
+
+# Restrictions client
+postfix_smtpd_client_restrictions:
+  - "permit_mynetworks"
+  - "permit_sasl_authenticated"
+  - "reject_rbl_client zen.spamhaus.org"
+  - "reject_rbl_client bl.spamcop.net"
+
+# HELO restrictions
+postfix_smtpd_helo_required: true
+postfix_smtpd_helo_restrictions:
+  - "permit_mynetworks"
+  - "permit_sasl_authenticated"
+  - "reject_invalid_helo_hostname"
+  - "reject_non_fqdn_helo_hostname"
+  - "reject_unknown_helo_hostname"
+
+# Performance tuning
+postfix_default_process_limit: 100
+postfix_qmgr_message_active_limit: 20000
+postfix_qmgr_message_recipient_limit: 20000
+postfix_minimal_backoff_time: "300s"
+postfix_maximal_backoff_time: "4000s"
+postfix_queue_run_delay: "300s"
+postfix_smtp_connect_timeout: "30s"
+postfix_smtp_helo_timeout: "60s"
+postfix_smtp_timeout: "300s"
+postfix_smtp_destination_concurrency_limit: 20
+postfix_smtp_destination_recipient_limit: 100
+postfix_smtp_extra_recipient_limit: 10
+
+# Delivery
+postfix_soft_bounce: false
+postfix_delay_warning_time: "4h"
+postfix_virtual_mailbox_base: "/var/mail/vmail"
+postfix_virtual_uid_maps: "static:5000"
+postfix_virtual_gid_maps: "static:5000"
+
+# Logging
+postfix_syslog_name: "postfix"
+
+# Compatibility
+postfix_compatibility_level: "3.6"

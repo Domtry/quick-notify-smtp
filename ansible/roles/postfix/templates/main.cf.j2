@@ -1,0 +1,134 @@
+# {{ ansible_managed }}
+# Postfix main.cf - Production configuration for Quick-Notify
+# Generated on {{ ansible_date_time.iso8601 }}
+
+# ==========================================================================
+# BASIC SETTINGS
+# ==========================================================================
+
+# Hostname and domain
+myhostname = {{ postfix_myhostname }}
+mydomain = {{ postfix_mydomain }}
+myorigin = $mydomain
+mydestination = localhost.$mydomain, localhost
+inet_interfaces = {{ postfix_inet_interfaces }}
+inet_protocols = {{ postfix_inet_protocols }}
+
+# Mailbox
+mailbox_size_limit = {{ postfix_mailbox_size_limit }}
+message_size_limit = {{ postfix_message_size_limit }}
+smtpd_banner = {{ postfix_smtpd_banner }}
+
+# Compatibility
+compatibility_level = {{ postfix_compatibility_level }}
+
+# ==========================================================================
+# TLS SETTINGS
+# ==========================================================================
+
+# TLS for incoming connections (clients -> us)
+smtpd_tls_cert_file = {{ postfix_smtpd_tls_cert_file }}
+smtpd_tls_key_file = {{ postfix_smtpd_tls_key_file }}
+smtpd_tls_security_level = {{ postfix_smtpd_tls_security_level }}
+smtpd_tls_auth_only = {{ postfix_smtpd_tls_auth_only | lower }}
+smtpd_tls_protocols = {{ postfix_smtpd_tls_protocols | join(', ') }}
+smtpd_tls_ciphers = {{ postfix_smtpd_tls_ciphers }}
+smtpd_tls_mandatory_ciphers = {{ postfix_smtpd_tls_mandatory_ciphers }}
+smtpd_tls_mandatory_protocols = {{ postfix_smtpd_tls_mandatory_protocols | join(', ') }}
+smtpd_tls_eecdh_grade = {{ postfix_smtpd_tls_eecdh_grade }}
+smtpd_tls_session_cache_database = {{ postfix_smtpd_tls_session_cache_database }}
+smtpd_tls_session_cache_timeout = {{ postfix_smtpd_tls_session_cache_timeout }}
+smtpd_tls_mail_header_protocols = {{ postfix_smtpd_tls_mail_header_protocols }}
+
+# TLS for outgoing connections (us -> other servers)
+smtp_tls_security_level = may
+smtp_tls_protocols = {{ postfix_smtpd_tls_protocols | join(', ') }}
+smtp_tls_ciphers = high
+smtp_tls_mandatory_ciphers = high
+smtp_tls_mandatory_protocols = {{ postfix_smtpd_tls_mandatory_protocols | join(', ') }}
+smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
+smtp_tls_session_cache_timeout = 3600s
+smtp_tls_note_starttls_offer = yes
+
+# ==========================================================================
+# SASL AUTHENTICATION
+# ==========================================================================
+
+smtpd_sasl_auth_enable = {{ postfix_smtpd_sasl_auth_enable | lower }}
+smtpd_sasl_type = {{ postfix_smtpd_sasl_type }}
+smtpd_sasl_path = {{ postfix_smtpd_sasl_path }}
+smtpd_sasl_security_options = {{ postfix_smtpd_sasl_security_options }}
+smtpd_sasl_tls_security_options = {{ postfix_smtpd_sasl_tls_security_options }}
+smtpd_sasl_local_domain = {{ postfix_smtpd_sasl_local_domain }}
+
+# ==========================================================================
+# RELAY RESTRICTIONS
+# ==========================================================================
+
+smtpd_relay_restrictions = {{ postfix_smtpd_relay_restrictions | join(', ') }}
+
+# ==========================================================================
+# RECIPIENT RESTRICTIONS
+# ==========================================================================
+
+smtpd_recipient_restrictions = {{ postfix_smtpd_recipient_restrictions | join(', ') }}
+
+# ==========================================================================
+# CLIENT RESTRICTIONS
+# ==========================================================================
+
+smtpd_client_restrictions = {{ postfix_smtpd_client_restrictions | join(', ') }}
+
+# ==========================================================================
+# HELO RESTRICTIONS
+# ==========================================================================
+
+smtpd_helo_required = {{ postfix_smtpd_helo_required | lower }}
+smtpd_helo_restrictions = {{ postfix_smtpd_helo_restrictions | join(', ') }}
+
+# ==========================================================================
+# PERFORMANCE TUNING
+# ==========================================================================
+
+default_process_limit = {{ postfix_default_process_limit }}
+qmgr_message_active_limit = {{ postfix_qmgr_message_active_limit }}
+qmgr_message_recipient_limit = {{ postfix_qmgr_message_recipient_limit }}
+minimal_backoff_time = {{ postfix_minimal_backoff_time }}
+maximal_backoff_time = {{ postfix_maximal_backoff_time }}
+queue_run_delay = {{ postfix_queue_run_delay }}
+smtp_connect_timeout = {{ postfix_smtp_connect_timeout }}
+smtp_helo_timeout = {{ postfix_smtp_helo_timeout }}
+smtp_timeout = {{ postfix_smtp_timeout }}
+smtp_destination_concurrency_limit = {{ postfix_smtp_destination_concurrency_limit }}
+smtp_destination_recipient_limit = {{ postfix_smtp_destination_recipient_limit }}
+smtp_extra_recipient_limit = {{ postfix_smtp_extra_recipient_limit }}
+
+# ==========================================================================
+# DELIVERY SETTINGS
+# ==========================================================================
+
+soft_bounce = {{ postfix_soft_bounce | lower }}
+delay_warning_time = {{ postfix_delay_warning_time }}
+
+# ==========================================================================
+# VIRTUAL MAILBOX
+# ==========================================================================
+
+virtual_mailbox_base = {{ postfix_virtual_mailbox_base }}
+virtual_uid_maps = {{ postfix_virtual_uid_maps }}
+virtual_gid_maps = {{ postfix_virtual_gid_maps }}
+
+# ==========================================================================
+# LOGGING
+# ==========================================================================
+
+syslog_name = {{ postfix_syslog_name }}
+
+# ==========================================================================
+# MILTER (RSPAMD INTEGRATION)
+# ==========================================================================
+
+milter_protocol = 6
+milter_default_action = accept
+smtpd_milters = inet:localhost:11332
+non_smtpd_milters = inet:localhost:11332

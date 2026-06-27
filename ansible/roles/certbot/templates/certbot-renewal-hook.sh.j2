@@ -1,0 +1,20 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Certbot renewal deploy hook
+# Reloads automatic SSL services after certificate renewal
+
+set -e
+
+echo "[$(date)] Certificate renewed for {{ certbot_domain }}, reloading services..."
+
+# Reload Postfix
+if systemctl is-active --quiet postfix; then
+    systemctl reload postfix
+    echo "[$(date)] Postfix reloaded."
+fi
+
+# Reload Rspamd if running
+if systemctl is-active --quiet rspamd; then
+    systemctl reload rspamd
+    echo "[$(date)] Rspamd reloaded."
+fi

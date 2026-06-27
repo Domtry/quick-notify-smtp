@@ -1,0 +1,11 @@
+[Unit]
+Description=Postfix Mail Transport Agent (Quick-Notify tuned)
+
+[Service]
+LimitNOFILE=65535
+LimitNPROC=4096
+MemoryMax=2G
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

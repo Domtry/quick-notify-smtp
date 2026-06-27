@@ -1,0 +1,47 @@
+# {{ ansible_managed }}
+# OpenDMARC configuration for Quick-Notify
+
+# Socket
+Socket {{ opendmarc_socket }}
+
+# User
+UserID {{ opendmarc_user }}:{{ opendmarc_group }}
+
+# AuthservID
+AuthServID {{ opendmarc_authserv_id }}
+
+# Trusted authserv IDs
+TrustedAuthservIDs {{ opendmarc_trusted_authserv_ids | join(' ') }}
+
+# History file
+HistoryFile {{ opendmarc_history_file }}
+
+# Reject on DMARC failure
+{% if opendmarc_reject_fail %}
+RejectFailures true
+{% endif %}
+
+# Ignore authenticated users
+{% if opendmarc_ignore_authenticated %}
+IgnoreAuthenticatedClients true
+{% endif %}
+
+# Record all (for debugging)
+{% if opendmarc_record_all %}
+RecordAllMessages true
+{% endif %}
+
+# Log why
+LogWhy true
+
+# Syslog
+Syslog true
+
+# DNSTimeout
+DNSTimeout 5
+
+# Maximum number of processes
+MaximumProcesses 2
+
+# Maximum number of file descriptors
+MaximumFileDescriptors 512

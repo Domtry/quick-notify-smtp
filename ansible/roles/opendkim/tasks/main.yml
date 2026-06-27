@@ -1,0 +1,108 @@
+---
+# Install and configure OpenDKIM
+
+- name: Install OpenDKIM and tools
+  apt:
+    name:
+      - opendkim
+      - opendkim-tools
+    state: present
+  tags: [opendkim:install]
+
+- name: Create OpenDKIM directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ opendkim_user }}"
+    group: "{{ opendkim_group }}"
+    mode: '0755'
+  loop:
+    - /etc/opendkim
+    - /etc/opendkim/keys
+    - /var/spool/opendkim
+  tags: [opendkim:config]
+
+- name: Create domain key directories
+  file:
+    path: "/etc/opendkim/keys/{{ item.domain }}"
+    state: directory
+    owner: "{{ opendkim_user }}"
+    group: "{{ opendkim_group }}"
+    mode: '0755'
+  loop: "{{ opendkim_dirs }}"
+  tags: [opendkim:config]
+
+- name: Generate DKIM keys for each domain
+  command: >
+    opendkim-genkey
+    -b {{ opendkim_key_size }}
+    -d {{ item.domain }}
+    -D /etc/opendkim/keys/{{ item.domain }}
+    -s {{ item.selector }}
+    -v
+  args:
+    creates: "/etc/opendkim/keys/{{ item.domain }}/{{ item.selector }}.private"
+  loop: "{{ opendkim_dirs }}"
+  tags: [opendkim:generate-keys]
+
+- name: Set permissions on DKIM keys
+  file:
+    path: "/etc/opendkim/keys/{{ item.domain }}/{{ item.selector }}.private"
+    owner: "{{ opendkim_user }}"
+    group: "{{ opendkim_group }}"
+    mode: '0600'
+  loop: "{{ opendkim_dirs }}"
+  tags: [opendkim:config]
+
+- name: Configure OpenDKIM
+  template:
+    src: opendkim.conf.j2
+    dest: /etc/opendkim.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart opendkim
+  tags: [opendkim:config]
+
+- name: Configure OpenDKIM KeyTable
+  template:
+    src: KeyTable.j2
+    dest: /etc/opendkim/KeyTable
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart opendkim
+  tags: [opendkim:config]
+
+- name: Configure OpenDKIM SigningTable
+  template:
+    src: SigningTable.j2
+    dest: /etc/opendkim/SigningTable
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart opendkim
+  tags: [opendkim:config]
+
+- name: Configure OpenDKIM TrustedHosts
+  template:
+    src: TrustedHosts.j2
+    dest: /etc/opendkim/TrustedHosts
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart opendkim
+  tags: [opendkim:config]
+
+- name: Ensure OpenDKIM is started and enabled
+  systemd:
+    name: opendkim
+    state: started
+    enabled: yes
+  tags: [opendkim:config]
+
+- name: Print DKIM public keys for DNS
+  debug:
+    msg: "DKIM public key for {{ item.domain }} (selector: {{ item.selector }}): {{ lookup('file', '/etc/opendkim/keys/' + item.domain + '/' + item.selector + '.txt') }}"
+  loop: "{{ opendkim_dirs }}"
+  tags: [opendkim:generate-keys]

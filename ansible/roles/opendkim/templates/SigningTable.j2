@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+# OpenDKIM SigningTable
+# Maps who can sign to which key
+
+{% for dir in opendkim_dirs %}
+*@{{ dir.domain }} {{ dir.selector }}._domainkey.{{ dir.domain }}
+{% endfor %}

@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Rspamd DKIM Signing configuration
+# Automatically signs outgoing emails with DKIM
+
+path = "/var/lib/rspamd/dkim/$domain.$selector.key";
+selector = "{{ rspamd_dkim_selector }}";
+domain = "{{ rspamd_dkim_domain }}";
+key_size = {{ rspamd_dkim_key_size }};
+use_esld = yes;
+allow_username_mismatch = no;
+sign_headers = "from,sender,to,cc,subject,date,message-id,mime-version,content-type,content-transfer-encoding,reply-to,list-unsubscribe,list-id";

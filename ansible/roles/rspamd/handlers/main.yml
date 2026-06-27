@@ -1,0 +1,10 @@
+---
+- name: restart rspamd
+  systemd:
+    name: rspamd
+    state: restarted
+
+- name: reload rspamd
+  systemd:
+    name: rspamd
+    state: reloaded

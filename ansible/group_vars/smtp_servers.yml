@@ -1,0 +1,38 @@
+---
+# Group variables for all SMTP servers
+# Place in group_vars/smtp_servers.yml
+
+# Common
+timezone: "UTC"
+deploy_user: "deploy"
+ssh_port: 22
+
+# Postfix
+postfix_myhostname: "smtp.example.com"
+postfix_mydomain: "example.com"
+postfix_message_size_limit: 52428800
+
+# Rspamd
+rspamd_dkim_domain: "example.com"
+rspamd_dkim_selector: "default"
+rspamd_controller_password: "CHANGE_ME_TO_SECURE_PASSWORD"
+
+# Redis
+redis_password: "CHANGE_ME_TO_SECURE_PASSWORD"
+redis_maxmemory: "256mb"
+
+# OpenDKIM
+opendkim_domain: "example.com"
+opendkim_selector: "default"
+opendkim_dirs:
+  - domain: "example.com"
+    selector: "default"
+
+# Certbot
+certbot_email: "admin@example.com"
+certbot_domain: "smtp.example.com"
+
+# Fail2Ban
+fail2ban_bantime: 3600
+fail2ban_findtime: 600
+fail2ban_maxretry: 3

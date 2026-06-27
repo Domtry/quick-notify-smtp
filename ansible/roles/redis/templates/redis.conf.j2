@@ -1,0 +1,51 @@
+# {{ ansible_managed }}
+# Redis configuration for Quick-Notify SMTP
+# Used by Rspamd for caching and statistics
+
+# Network
+bind {{ redis_bind }}
+port {{ redis_port }}
+protected-mode yes
+tcp-backlog 511
+timeout {{ redis_timeout }}
+tcp-keepalive {{ redis_tcp_keepalive }}
+
+{% if redis_password %}
+requirepass {{ redis_password }}
+{% endif %}
+
+# General
+supervised {{ redis_supervised }}
+pidfile /var/run/redis/redis-server.pid
+loglevel {{ redis_loglevel }}
+logfile {{ redis_logfile }}
+databases {{ redis_databases }}
+
+# Persistence
+save {{ redis_save_intervals | join('\nsave ') }}
+stop-writes-on-bgsave-error yes
+rdbcompression yes
+rdbchecksum yes
+dbfilename dump.rdb
+dir {{ redis_dir }}
+
+# Memory
+maxmemory {{ redis_maxmemory }}
+maxmemory-policy {{ redis_maxmemory_policy }}
+maxmemory-samples 5
+
+# Security - disable dangerous commands
+{% for cmd in redis_disabled_commands %}
+rename-command {{ cmd }} ""
+{% endfor %}
+
+# Lazy free
+lazyfree-lazy-eviction no
+lazyfree-lazy-expire no
+lazyfree-lazy-server-del no
+lazyfree-lazy-user-del no
+
+# Output buffer limits
+client-output-buffer-limit normal 0 0 0
+client-output-buffer-limit replica 256mb 64mb 60
+client-output-buffer-limit pubsub 32mb 8mb 60

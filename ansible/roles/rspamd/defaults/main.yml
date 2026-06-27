@@ -1,0 +1,25 @@
+---
+# Rspamd variables
+rspamd_proxy_port: 11332
+rspamd_controller_port: 11334
+rspamd_controller_password: "{{ vault_rspamd_controller_password | default('changeme') }}"
+rspamd_redis_host: "127.0.0.1"
+rspamd_redis_port: 6379
+rspamd_redis_database: 0
+rspamd_dkim_signing: true
+rspamd_dkim_selector: "default"
+rspamd_dkim_domain: "{{ postfix_mydomain | default('example.com') }}"
+rspamd_dkim_key_size: 2048
+rspamd_log_level: "warning"
+rspamd_greylist_enabled: true
+rspamd_spam_threshold: 15
+rspamd_reject_threshold: 25
+rspamd_soft_reject_threshold: 10
+rspamd_max_message_size: 52428800  # 50MB
+rspamd_workers:
+  - type: "normal"
+    count: "{{ ansible_processor_vcpus | default(2) }}"
+  - type: "controller"
+    count: 1
+  - type: "fuzzy"
+    count: 1

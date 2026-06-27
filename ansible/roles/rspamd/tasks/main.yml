@@ -1,0 +1,156 @@
+---
+# Install and configure Rspamd
+
+- name: Add Rspamd GPG key
+  apt_key:
+    url: https://rspamd.com/apt-stable/gpg.key
+    state: present
+  tags: [rspamd:install]
+
+- name: Add Rspamd repository
+  apt_repository:
+    repo: "deb [arch=amd64] https://rspamd.com/apt-stable/ {{ ansible_distribution_release }} main"
+    state: present
+    filename: rspamd
+  tags: [rspamd:install]
+
+- name: Install Rspamd
+  apt:
+    name:
+      - rspamd
+    state: present
+    update_cache: yes
+  tags: [rspamd:install]
+
+- name: Create Rspamd configuration directory
+  file:
+    path: /etc/rspamd/local.d
+    state: directory
+    owner: _rspamd
+    group: _rspamd
+    mode: '0755'
+  tags: [rspamd:config]
+
+- name: Configure Rspamd redis
+  template:
+    src: redis.conf.j2
+    dest: /etc/rspamd/local.d/redis.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Configure Rspamd proxy (milter)
+  template:
+    src: milter_proxy.conf.j2
+    dest: /etc/rspamd/local.d/milter_proxy.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Configure Rspamd classifier-bayes
+  template:
+    src: classifier-bayes.conf.j2
+    dest: /etc/rspamd/local.d/classifier-bayes.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Configure Rspamd dkim_signing
+  template:
+    src: dkim_signing.conf.j2
+    dest: /etc/rspamd/local.d/dkim_signing.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:dkim]
+
+- name: Configure Rspamd spf
+  template:
+    src: spf.conf.j2
+    dest: /etc/rspamd/local.d/spf.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Configure Rspamd dmarc
+  template:
+    src: dmarc.conf.j2
+    dest: /etc/rspamd/local.d/dmarc.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Configure Rspamd greylist
+  template:
+    src: greylist.conf.j2
+    dest: /etc/rspamd/local.d/greylist.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Configure Rspamd worker-normal
+  template:
+    src: worker-normal.conf.j2
+    dest: /etc/rspamd/local.d/worker-normal.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Configure Rspamd worker-controller
+  template:
+    src: worker-controller.conf.j2
+    dest: /etc/rspamd/local.d/worker-controller.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Configure Rspamd logging
+  template:
+    src: logging.inc.j2
+    dest: /etc/rspamd/local.d/logging.inc
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Configure Rspamd actions (scoring thresholds)
+  template:
+    src: actions.conf.j2
+    dest: /etc/rspamd/local.d/actions.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart rspamd
+  tags: [rspamd:config]
+
+- name: Ensure Rspamd is started and enabled
+  systemd:
+    name: rspamd
+    state: started
+    enabled: yes
+  tags: [rspamd:config]
+
+- name: Verify Rspamd configuration
+  command: rspamadm configtest
+  changed_when: false
+  register: rspamd_configtest
+  failed_when: "'OK' not in rspamd_configtest.stdout"
+  tags: [rspamd:config]

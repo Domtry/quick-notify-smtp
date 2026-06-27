@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+# Rspamd Milter Proxy configuration
+# Receives milter connections from Postfix
+
+bind_socket = "127.0.0.1:{{ rspamd_proxy_port }}";
+milter = yes;
+timeout = 120s;
+
+# Allow Postfix to connect
+allow_hosts = ["127.0.0.1", "::1"];
+
+# Spam rejection
+spam_reject = true;
+
+# Add headers
+add_headers = true;

@@ -1,0 +1,13 @@
+---
+# Fail2Ban variables
+fail2ban_bantime: 3600
+fail2ban_findtime: 600
+fail2ban_maxretry: 3
+fail2ban_banaction: "ufw"
+fail2ban_backend: "systemd"
+fail2ban_ignoreip:
+  - "127.0.0.1/8"
+  - "::1/128"
+fail2ban_email: ""
+fail2ban_sender: "fail2ban@{{ ansible_hostname | default('localhost') }}"
+fail2ban_banaction_allports: "iptables-allports"

@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Rspamd Bayes classifier configuration
+# Learns from spam/ham to improve detection
+
+backend = "redis";
+servers = "{{ rspamd_redis_host }}:{{ rspamd_redis_port }}";
+{{ rspamd_redis_password | default('') | ternary('password = "' + rspamd_redis_password + '";', '') }}
+db = {{ rspamd_redis_database }};
+
+new_autolearn = true;
+min_learns = 200;

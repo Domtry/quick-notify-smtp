@@ -1,0 +1,14 @@
+[Unit]
+Description=Prometheus Postfix Exporter
+Documentation=https://github.com/kumina/postfix_exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/postfix_exporter --postfix.log_file_name={{ postfix_exporter_log_file }} --web.listen-address={{ postfix_exporter_listen_address }}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

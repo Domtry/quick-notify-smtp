@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+# OpenDKIM KeyTable
+# Maps domains to their DKIM keys
+
+{% for dir in opendkim_dirs %}
+{{ dir.selector }}._domainkey.{{ dir.domain }} {{ dir.domain }}:{{ dir.selector }}:/etc/opendkim/keys/{{ dir.domain }}/{{ dir.selector }}.private
+{% endfor %}

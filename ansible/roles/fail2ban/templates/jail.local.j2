@@ -1,0 +1,49 @@
+# {{ ansible_managed }}
+# Fail2Ban local configuration for Quick-Notify SMTP
+
+[DEFAULT]
+bantime = {{ fail2ban_bantime }}
+findtime = {{ fail2ban_findtime }}
+maxretry = {{ fail2ban_maxretry }}
+backend = {{ fail2ban_backend }}
+banaction = {{ fail2ban_banaction }}
+ignoreip = {{ fail2ban_ignoreip | join(' ') }}
+
+{% if fail2ban_email %}
+destemail = {{ fail2ban_email }}
+sender = {{ fail2ban_sender }}
+{% endif %}
+
+[sshd]
+enabled = true
+port = {{ ssh_port | default(22) }}
+filter = sshd
+logpath = /var/log/auth.log
+maxretry = 3
+bantime = 86400
+
+[postfix]
+enabled = true
+port = smtp,465,submission
+filter = postfix[mode=auth]
+logpath = /var/log/mail.log
+maxretry = 3
+bantime = 3600
+
+[postfix-sasl]
+enabled = true
+port = smtp,465,submission
+filter = postfix[mode=auth]
+logpath = /var/log/mail.log
+maxretry = 3
+findtime = 300
+bantime = 3600
+
+[rspamd]
+enabled = true
+port = 11334
+filter = rspamd
+logpath = /var/log/rspamd/rspamd.log
+maxretry = 5
+findtime = 300
+bantime = 3600

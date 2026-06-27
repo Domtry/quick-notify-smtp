@@ -1,0 +1,26 @@
+---
+# Install and configure Fail2Ban
+
+- name: Install Fail2Ban
+  apt:
+    name:
+      - fail2ban
+    state: present
+  tags: [fail2ban:install]
+
+- name: Create Fail2Ban local configuration
+  template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart fail2ban
+  tags: [fail2ban:config]
+
+- name: Ensure Fail2Ban is started and enabled
+  systemd:
+    name: fail2ban
+    state: started
+    enabled: yes
+  tags: [fail2ban:config]

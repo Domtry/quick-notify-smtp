@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+# Rspamd Redis configuration
+# Connects to local Redis for caching and statistics
+
+servers = "{{ rspamd_redis_host }}:{{ rspamd_redis_port }}";
+password = "{{ rspamd_redis_password | default('') }}";
+db = {{ rspamd_redis_database }};

@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+# Rspamd Greylist configuration
+# Temporarily rejects first-time senders
+
+enabled = true;
+timeout = 5min;
+expire = 1d;
+greylist_min_score = {{ rspamd_soft_reject_threshold }};

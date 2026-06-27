@@ -1,0 +1,54 @@
+---
+# Install and configure Redis
+
+- name: Install Redis
+  apt:
+    name:
+      - redis-server
+    state: present
+  tags: [redis:install]
+
+- name: Create Redis log directory
+  file:
+    path: /var/log/redis
+    state: directory
+    owner: redis
+    group: redis
+    mode: '0755'
+  tags: [redis:config]
+
+- name: Configure Redis
+  template:
+    src: redis.conf.j2
+    dest: /etc/redis/redis.conf
+    owner: redis
+    group: redis
+    mode: '0640'
+  notify: restart redis
+  tags: [redis:config]
+
+- name: Configure Redis systemd limits
+  template:
+    src: redis-systemd-override.conf.j2
+    dest: /etc/systemd/system/redis-server.service.d/limits.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - reload systemd
+    - restart redis
+  tags: [redis:config]
+
+- name: Ensure Redis is started and enabled
+  systemd:
+    name: redis-server
+    state: started
+    enabled: yes
+  tags: [redis:config]
+
+- name: Verify Redis is running
+  command: redis-cli {% if redis_password %} -a {{ redis_password }} {% endif %} ping
+  register: redis_ping
+  changed_when: false
+  failed_when: "'PONG' not in redis_ping.stdout"
+  tags: [redis:config]

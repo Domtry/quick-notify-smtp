@@ -1,0 +1,5 @@
+---
+- name: restart opendmarc
+  systemd:
+    name: opendmarc
+    state: restarted

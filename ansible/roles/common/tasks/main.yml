@@ -1,0 +1,182 @@
+---
+# Tasks for common role
+
+- name: Update apt cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+  tags: [common:update]
+
+- name: Upgrade all packages
+  apt:
+    upgrade: dist
+    autoremove: yes
+  tags: [common:update]
+
+- name: Install base packages
+  apt:
+    name: "{{ base_packages }}"
+    state: present
+  tags: [common:install]
+
+- name: Set timezone
+  timezone:
+    name: "{{ timezone }}"
+  tags: [common:base]
+
+- name: Ensure systemd-timesyncd is enabled and started
+  systemd:
+    name: systemd-timesyncd
+    enabled: yes
+    state: started
+  tags: [common:base]
+
+- name: Set hostname
+  hostname:
+    name: "{{ inventory_hostname }}"
+  when: inventory_hostname is defined
+  tags: [common:base]
+
+- name: Update /etc/hosts with inventory hostname
+  lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1'
+    line: "127.0.1.1 {{ inventory_hostname }}"
+    state: present
+  tags: [common:base]
+
+- name: Create deploy user
+  user:
+    name: "{{ deploy_user }}"
+    shell: /bin/bash
+    groups: sudo
+    append: yes
+    create_home: yes
+  tags: [common:user]
+
+- name: Configure sudo for deploy user (passwordless for specific commands)
+  copy:
+    content: |
+      {{ deploy_user }} ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart postfix, /usr/bin/systemctl reload postfix, /usr/bin/systemctl status postfix, /usr/bin/postqueue, /usr/bin/postconf, /usr/bin/systemctl restart rspamd, /usr/bin/systemctl reload rspamd, /usr/bin/systemctl status rspamd, /usr/bin/systemctl restart redis, /usr/bin/systemctl restart fail2ban, /usr/bin/fail2ban-client, /usr/bin/systemctl restart opendkim
+    dest: /etc/sudoers.d/{{ deploy_user }}
+    mode: '0440'
+    validate: 'visudo -cf %s'
+  tags: [common:user]
+
+- name: Add SSH key for deploy user
+  authorized_key:
+    user: "{{ deploy_user }}"
+    key: "{{ deploy_user_ssh_key }}"
+    state: present
+  when: deploy_user_ssh_key | length > 0
+  tags: [common:user]
+
+- name: Harden SSH configuration
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    state: present
+    validate: 'sshd -t -f %s'
+  loop:
+    - { regexp: '^#?PermitRootLogin', line: 'PermitRootLogin no' }
+    - { regexp: '^#?PasswordAuthentication', line: 'PasswordAuthentication no' }
+    - { regexp: '^#?PubkeyAuthentication', line: 'PubkeyAuthentication yes' }
+    - { regexp: '^#?MaxAuthTries', line: 'MaxAuthTries 3' }
+    - { regexp: '^#?X11Forwarding', line: 'X11Forwarding no' }
+    - { regexp: '^#?AllowTcpForwarding', line: 'AllowTcpForwarding no' }
+    - { regexp: '^#?ClientAliveInterval', line: 'ClientAliveInterval 300' }
+    - { regexp: '^#?ClientAliveCountMax', line: 'ClientAliveCountMax 2' }
+    - { regexp: '^#?Protocol', line: 'Protocol 2' }
+    - { regexp: '^#?AllowUsers', line: 'AllowUsers {{ deploy_user }}' }
+  notify: restart sshd
+  tags: [common:hardening]
+
+- name: Disable SSH port forwarding in sshd_config (cleanup)
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^AllowAgentForwarding'
+    line: 'AllowAgentForwarding no'
+    state: present
+  notify: restart sshd
+  tags: [common:hardening]
+
+- name: Configure sysctl parameters
+  sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_set: yes
+    state: present
+    reload: yes
+  loop: "{{ sysctl_params | dict2items }}"
+  tags: [common:sysctl]
+
+- name: Set default firewall policy to deny incoming
+  ufw:
+    direction: incoming
+    policy: deny
+  tags: [common:firewall]
+
+- name: Set default firewall policy to allow outgoing
+  ufw:
+    direction: outgoing
+    policy: allow
+  tags: [common:firewall]
+
+- name: Configure UFW rules
+  ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ ufw_allowed_ports }}"
+  tags: [common:firewall]
+
+- name: Enable UFW
+  ufw:
+    state: enabled
+  tags: [common:firewall]
+
+- name: Configure unattended-upgrades
+  copy:
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: '0644'
+  tags: [common:hardening]
+
+- name: Configure needrestart to auto-restart services
+  copy:
+    content: |
+      # Restart services automatically
+      $nrconf{restart} = 'a';
+      # Kernel hints
+      $nrconf{kernelhints} = -1;
+    dest: /etc/needrestart/conf.d/auto-restart.conf
+    mode: '0644'
+  tags: [common:hardening]
+
+- name: Disable unnecessary services
+  systemd:
+    name: "{{ item }}"
+    enabled: no
+    state: stopped
+  loop:
+    - snapd
+    - snapd.socket
+    - snapd.seeded
+  failed_when: false
+  tags: [common:hardening]
+
+- name: Ensure system is rebooted if required
+  stat:
+    path: /var/run/reboot-required
+  register: reboot_required
+  tags: [common:base]
+
+- name: Notify if reboot is required
+  debug:
+    msg: "REBOOT REQUIRED: A kernel or security update requires a reboot."
+  when: reboot_required.stat.exists
+  tags: [common:base]

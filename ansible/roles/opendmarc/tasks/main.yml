@@ -1,0 +1,35 @@
+---
+# Install and configure OpenDMARC
+
+- name: Install OpenDMARC
+  apt:
+    name:
+      - opendmarc
+    state: present
+  tags: [opendmarc:install]
+
+- name: Create OpenDMARC runtime directory
+  file:
+    path: /var/run/opendmarc
+    state: directory
+    owner: "{{ opendmarc_user }}"
+    group: "{{ opendmarc_group }}"
+    mode: '0755'
+  tags: [opendmarc:config]
+
+- name: Configure OpenDMARC
+  template:
+    src: opendmarc.conf.j2
+    dest: /etc/opendmarc.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart opendmarc
+  tags: [opendmarc:config]
+
+- name: Ensure OpenDMARC is started and enabled
+  systemd:
+    name: opendmarc
+    state: started
+    enabled: yes
+  tags: [opendmarc:config]
